@@ -1,0 +1,83 @@
+import nodemailer from "nodemailer";
+import otpGenerator from "otp-generator";
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  secure:"true",
+  host:"smtp.gmail.com",
+  auth: {
+    user: "rashu2879@gmail.com",
+    pass: "gzltidtialvzxaee",
+  },
+});
+
+
+let otpStore = {};
+
+
+function generateOTP() {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+
+// Send OTP
+async function sendOTP(email, otp) {
+    
+    return await transporter.sendMail({
+    from: 'rashu2879@gmail.com',
+    to: email,
+    subject: "Your OTP Code",
+    text: `Your OTP is ${otp}. It will expire in 5 minutes.`,
+  });
+}
+
+
+export async function userRegister(req, res){
+
+    try{
+
+        const {userEmail} = req.body;
+        
+        if(!userEmail){
+            return res.json({statusCode:400, success:false})
+        }
+
+        // generate the token and check the token
+        const otp = generateOTP();
+        otpStore['auth'] = {otp};
+        // console.log(otpStore);
+
+        // send the otp 
+        const response = await sendOTP(userEmail, otp);
+        // console.log(response);
+
+        res.json({success:true, statusCode:200, otp:otpStore, message: "OTP sent successfully" });
+
+    }
+    catch(error){
+        console.log(error.message);
+    }
+
+}
+
+export async function verifyOtp(req, res){
+
+    try{
+        const {otp} = req.body;
+        console.log(otp);
+        if(!otp){
+          return res.json({message:'Invalid Input', success:false, statusCode:400})
+        }
+
+        if(otp !== otpStore['auth'].otp){
+          return res.json({message:'Invalid OTP', success:false, statusCode:400})
+        }
+        
+        return res.json({message:'OTP Verified Successfully', success:true, statusCode:200})
+    }
+    catch(error){
+        console.log(error);
+    }
+
+}
+
