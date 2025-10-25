@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 import otpGenerator from "otp-generator";
+import User from '../model/userSchema.js'
+// import client from '../redisDB/redis.js'
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -44,14 +46,14 @@ export async function userRegister(req, res){
 
         // generate the token and check the token
         const otp = generateOTP();
-        otpStore['auth'] = {otp};
+        otpStore['auth'] = {otp, email:userEmail};
         // console.log(otpStore);
 
         // send the otp 
         const response = await sendOTP(userEmail, otp);
         // console.log(response);
 
-        res.json({success:true, statusCode:200, otp:otpStore, message: "OTP sent successfully" });
+        res.json({success:true, statusCode:200, message: "OTP sent successfully" });
 
     }
     catch(error){
@@ -73,11 +75,56 @@ export async function verifyOtp(req, res){
           return res.json({message:'Invalid OTP', success:false, statusCode:400})
         }
         
-        return res.json({message:'OTP Verified Successfully', success:true, statusCode:200})
+        return res.json({message:'OTP Verified Successfully', success:true, statusCode:200, data:otpStore['auth'].email})
     }
     catch(error){
         console.log(error);
     }
-
 }
+
+
+export async function saveUserData(req, res){
+
+  try{
+        const {userEmail} = req.body;
+
+        if(!userEmail){
+            return res.json({message:'Invalid Input', success:false, statusCode:400})
+        }
+
+        // check if the email is already exit then do not save
+
+        const emailExit = await User.findOne({email:userEmail});
+
+        if(emailExit){
+            return res.json({success:true, statusCode:200, message:'email exit'})
+        }
+
+        // if not exit then save the email
+
+        await User.create({email:userEmail});
+
+        await client.setEx('prdt-list' , 60 * 5 , JSON.stringify(prdtlist));
+        return res.json({message:'user data saved', success:true, statusCode:201});
+
+  }
+  catch(error){
+    console.log(error);
+  }
+}
+
+export async function checkAuthication(req, res){
+
+      try{
+          // check in the redisDB
+
+      }
+      catch(error){
+        console.log(error);
+      }
+}
+
+
+
+
 

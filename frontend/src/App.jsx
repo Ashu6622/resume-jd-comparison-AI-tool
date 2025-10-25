@@ -1,8 +1,10 @@
 import {BrowserRouter, Routes, Route} from 'react-router-dom';
+import {useState} from 'react'
+
 import UploadPage from './pages/UploadPage'
 import ResultPage from './pages/ResultPage'
 import LoginPage from './pages/LoginPage'
-import {useState} from 'react'
+import AuthProvider from './components/AuthProvider'
 
 
 function App(){
@@ -12,9 +14,22 @@ function App(){
     return(
         <BrowserRouter>
                 <Routes>
-                    <Route path='/'  element = {<LoginPage/>} />
-                    <Route path='/upload-doc'  element = {<UploadPage setData={setData}/>} />
-                    <Route path='/analysed-result/:id'  element = {<ResultPage data={data} />} />
+                    <Route path='/'  element = {
+                        <AuthProvider>
+                            <LoginPage/>
+                        </AuthProvider>
+                        } />
+                    
+                    <Route path='/upload-doc'  element = {
+                        <AuthProvider>
+                            <UploadPage setData={setData}/>
+                        </AuthProvider>
+                    } />
+                    <Route path='/analysed-result/:id'  element = {
+                        <AuthProvider>
+                            <ResultPage data={data} />
+                        </AuthProvider>
+                        } />
                     <Route />
                 </Routes>
         </BrowserRouter>

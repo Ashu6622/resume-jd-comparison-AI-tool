@@ -3,11 +3,12 @@ import dotenv from 'dotenv';
 import {uploadCombined} from './multer.js';
 import {extractTextImage} from './image-text.js'
 import {PDFReader} from './pdf-text.js'
-import {AnalyseResume} from './llm-setup.js'
-// import client from './redisDB/redis.js'
+import {AnalyseResume, generateQuestions} from './llm-setup.js'
 import connectDB from './utils/connectDB.js'
 import Report from './model/reportSchema.js'
 import userRoute from './routes/userRoute.js'
+import PDFDocument from 'pdfkit';
+
 import cors from 'cors'
 const app = express();
 
@@ -88,13 +89,53 @@ app.post('/text-format', uploadCombined.fields([{name: 'resume-pdf', maxCount: 1
                 return res.json({message:'Invalid Input'});
             }
 
-            let data = await AnalyseResume(JDtext, resumeContent);
+            jdContent = JDtext
+
+            let data = await AnalyseResume(jdContent, resumeContent);
             const result = await Report.create({report:data});
             return res.json({data:result, success:true, statusCode:200});
     }
     catch(error){
         console.log(error);
         return res.json({success:false, statusCode:500, message:error.message})
+    }
+})
+
+
+// get all the Qustions
+
+app.get('/get-interview-questions', async(req, res)=>{
+    try{
+        let result = await generateQuestions(jdContent);
+        
+        const doc = new PDFDocument();
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="interview-questions.pdf"');
+        
+        doc.pipe(res);
+        
+        doc.fontSize(20).text('Interview Questions', { align: 'center' });
+        doc.moveDown();
+        
+        const lines = result.split('\n');
+        lines.forEach(line => {
+            if (line.trim()) {
+                if (line.includes('**') && line.includes('Section')) {
+                    doc.fontSize(16).text(line.replace(/\*\*/g, ''), { underline: true });
+                } else if (line.match(/^\d+\./)) {
+                    doc.fontSize(12).text(line, { indent: 20 });
+                } else {
+                    doc.fontSize(10).text(line, { indent: 40 });
+                }
+                doc.moveDown(0.5);
+            }
+        });
+        
+        doc.end();
+    }
+    catch(error){
+        console.log(error);
+        res.status(500).json({success:false, message:'Error generating PDF'});
     }
 })
 
@@ -127,6 +168,7 @@ app.delete('/delete-report/:id', async(req, res)=>{
 app.use('/api/register', userRoute);
 
 
+
 async function connectServer(){
 
     try{
@@ -145,3 +187,4 @@ async function connectServer(){
 }
 
 connectServer();
+

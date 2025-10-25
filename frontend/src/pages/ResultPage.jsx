@@ -1,8 +1,14 @@
 import './ResultPage.css';
-import {useEffect, useState} from 'react';
+import {useEffect, useState, useContext} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
+import { FaDownload, FaFileDownload } from 'react-icons/fa';
+import {MyContext} from '../context/ContextApi'
 
 function ResultPage({data=null}){
+
+
+     const {generateQuestions} = useContext(MyContext);
+    
 
     const [report, setReport] = useState(data);
     const [isLoading, setIsLoading] = useState(false);
@@ -72,11 +78,23 @@ function ResultPage({data=null}){
 
             <div className="btn-div">
                 {
-                    showDownload ? <button className="download-button">Download the Updated Resume</button> : null
+                    showDownload ? (
+                        <button className="download-button">
+                            <FaDownload className="button-icon" />
+                            Download Updated Resume
+                        </button>
+                    ) : null
                 }
             </div>
-            <div>
-                Download the Question Bank for this Job Interview
+            <div className="btn-div">
+                {
+                    showDownload ? (
+                        <button className="question-button" onClick={generateQuestions}>
+                            <FaFileDownload className="button-icon" />
+                            Download Interview Questions
+                        </button>
+                    ) : null
+                }
             </div>
 
             <div 

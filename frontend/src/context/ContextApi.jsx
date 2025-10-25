@@ -24,7 +24,7 @@ function ContextApi({children}){
         try{
             setLoadingStates((prev)=> ({...prev, userLoginLoading:true}))
             e.preventDefault();
-            console.log(userEmail)
+
             const response = await fetch(`http://localhost:5050/api/register/user-login`, {
                 method:'POST',
                 headers: {
@@ -33,7 +33,6 @@ function ContextApi({children}){
                 body: JSON.stringify({userEmail})
             })
             const result = await response.json();
-            console.log(result);
             if(result.success){
                 setShowOtpModal(true)
             }
@@ -58,7 +57,19 @@ function ContextApi({children}){
             const result = await signInWithPopup(auth, provider);
             // console.log("User Info:", result.user);
             // console.log(result.user.emailVerified);
+
+            // save the email in the database
             if(result.user.emailVerified){
+                const response2 = await fetch(`http://localhost:5050/api/register/save-user-email`, {
+                    method:'POST',
+                    headers:{
+                        'Content-Type':'application/json'
+                    },
+                    body: JSON.stringify({userEmail:result.user.email})
+                })
+                const result2 = await response2.json();
+                console.log(result2);
+
                 window.location.replace('/upload-doc')
             }
             else{
@@ -105,6 +116,18 @@ function ContextApi({children}){
                     return;
                 }
 
+                // save the email to the database 
+
+                const response2 = await fetch(`http://localhost:5050/api/register/save-user-email`, {
+                    method:'POST',
+                    headers:{
+                        'Content-Type':'application/json'
+                    },
+                    body: JSON.stringify({userEmail:result.data})
+                })
+                const result2 = await response2.json();
+                console.log(result2);
+
                 setOtp(['', '', '', '', '', '']);
                 setShowOtpModal(false);
                 
@@ -126,9 +149,21 @@ function ContextApi({children}){
         setShowOtpModal(false)
     };
 
+    async function generateQuestions(){
+            try{
+                const response = await fetch(`http://localhost:5050/get-interview-questions`);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                window.open(url, '_blank');
+            }
+            catch(error){
+                console.log(error)
+            }
+    }
+
 
     return(
-        <MyContext.Provider value={{handleGoogleSignIn, handleUserLogin, setUserEmail, userEmail, otp, setOtp, handleOtpVerification, handleClose, showOtpModal, loadingStates}}>
+        <MyContext.Provider value={{handleGoogleSignIn, handleUserLogin, setUserEmail, userEmail, otp, setOtp, handleOtpVerification, handleClose, showOtpModal, loadingStates, generateQuestions}}>
             {children}
         </MyContext.Provider>
     )

@@ -7,7 +7,7 @@ const reportSchema = new mongoose.Schema({
     }
 },
 {
-    timestamp:true
+    timestamps:true
 })
 
 const Report = mongoose.model('report', reportSchema);
